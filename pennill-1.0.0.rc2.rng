@@ -256,7 +256,6 @@
       <optional>
          <ref name="ref.attr" />
       </optional>
-      <!-- 'target' already provided by common.attrs -->
    </define>
 
    <!-- Poetry attributes that can be appled down to the stanza and no further -->
@@ -491,7 +490,6 @@
       <element name="unit">
 
          <!-- attributes -->
-         <ref name="common-structural.attrs" />
          <attribute name="type">
             <value>front-cover</value>
          </attribute>
@@ -506,7 +504,6 @@
       <element name="unit">
 
          <!-- attributes -->
-         <ref name="common-structural.attrs" />
          <attribute name="type">
             <value>back-cover</value>
          </attribute>
@@ -521,7 +518,6 @@
       <element name="unit">
 
          <!-- attributes -->
-         <ref name="common-structural.attrs" />
          <attribute name="type">
             <ref name="front-type" />
          </attribute>
@@ -536,7 +532,6 @@
       <element name="unit">
 
          <!-- attributes -->
-         <ref name="common-structural.attrs" />
          <attribute name="type">
             <ref name="body-type" />
          </attribute>
@@ -551,7 +546,6 @@
       <element name="unit">
 
          <!-- attributes -->
-         <ref name="common-structural.attrs" />
          <attribute name="type">
             <ref name="back-type" />
          </attribute>
@@ -567,7 +561,6 @@
       <element name="unit">
 
          <!-- attributes -->
-         <ref name="common-structural.attrs" />
          <attribute name="type">
             <choice>
                <value>front-cover</value>
@@ -587,7 +580,7 @@
    <!-- A unit may be completely empty (e.g. an auto-generated table of contents). -->
    <define name="unit.content">
 
-      <!-- attributes -->
+      <!-- attributes - applies to all unit types so no declarations needed individually above -->
       <ref name="common-structural.attrs" />
 
       <!-- nested elements -->
