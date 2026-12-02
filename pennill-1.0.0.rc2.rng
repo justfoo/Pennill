@@ -491,9 +491,7 @@
       <element name="unit">
 
          <!-- attributes -->
-         <optional>
-            <ref name="target.attr" />
-         </optional>
+         <ref name="common-structural.attrs" />
          <attribute name="type">
             <value>front-cover</value>
          </attribute>
