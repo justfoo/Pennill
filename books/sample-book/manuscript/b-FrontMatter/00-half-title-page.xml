@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="https://raw.githubusercontent.com/justfoo/Pennill/refs/heads/main/pennill-1.0.0.rc4.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>
+<unit type="half-title-page">
+  <heading level="1">Half-Title Page</heading>
+  <para>A minimal page right at the beginning showing only the book's title (no author or
+    publisher).</para>
+</unit>

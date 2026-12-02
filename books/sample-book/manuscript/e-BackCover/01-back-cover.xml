@@ -1,0 +1,8 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="https://raw.githubusercontent.com/justfoo/Pennill/refs/heads/main/pennill-1.0.0.rc4.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>
+<unit type="back-cover">
+    <heading level="1">Back Cover</heading>
+    <para>The back cover typically contains promotional information, a brief synopsis, and sometimes
+        additional content.</para>
+    <para>{{description}}</para>
+</unit>

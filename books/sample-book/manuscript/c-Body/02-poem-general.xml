@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="https://raw.githubusercontent.com/justfoo/Pennill/refs/heads/main/pennill-1.0.0.rc4.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>
+<unit type="chapter">
+    <heading level="1">A Single Poem</heading>
+    <para>This demonstrates general poetry structure. This poem has three four-line stanzas and a
+        final two-line stanza. No poetic form is set, so it inherits generic styling by default.</para>
+    <poem>
+        <stanza>
+            <line>The leaves fall one by one,</line>
+            <line>Each whisper a goodbye,</line>
+            <line>To summer's warm embrace</line>
+            <line>That fades to gray.</line>
+        </stanza>
+        <stanza>
+            <line>The wind carries their stories</line>
+            <line>Through empty branches,</line>
+            <line>Whispers of what was</line>
+            <line>And what will be.</line>
+        </stanza>
+        <stanza>
+            <line>In this quiet moment,</line>
+            <line>Between seasons,</line>
+            <line>We find ourselves</line>
+            <line>At the edge of change.</line>
+        </stanza>
+        <stanza>
+            <line>The leaves fall one by one,</line>
+            <line>Each whisper a goodbye,</line>
+        </stanza>
+    </poem>
+</unit>

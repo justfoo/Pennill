@@ -1,0 +1,28 @@
+title: Pennill Sample & Documentation
+
+subtitle: A comprehensive demonstration of Pennill's semantic manuscript schema and publishing workflow
+
+publisher: The Pennill Project
+
+author: The Pennill Project
+
+year: 2026
+
+edition: 1
+
+description: >
+  A sample book demonstrating the usage of Pennill, showcasing its semantic manuscript schema,
+  publishing workflows, and best practices for creating structured digital content. This
+  documentation-style book illustrates how to structure manuscripts using Pennill's
+  hierarchical unit system (front matter, body, back matter) with semantic XML elements.
+
+slug: pennill-sample
+
+status: draft
+
+theme: default
+
+output:
+  - web
+  - epub
+  - print

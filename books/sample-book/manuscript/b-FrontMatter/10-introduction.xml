@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="https://raw.githubusercontent.com/justfoo/Pennill/refs/heads/main/pennill-1.0.0.rc4.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>
+<unit type="introduction">
+  <heading level="1">Introduction</heading>
+  <para>An introduction provides context and orientation for the work, often explaining the author's
+    approach or the book's structure.</para>
+</unit>

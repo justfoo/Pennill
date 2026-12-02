@@ -1,0 +1,102 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="https://raw.githubusercontent.com/justfoo/Pennill/refs/heads/main/pennill-1.0.0.rc4.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>
+<unit type="chapter">
+    <heading level="1">Welsh Poetic Forms</heading>
+    <para>Traditional Welsh poetry has a large number of poetic forms. Some forms have specific
+        typographic conventions that dictate things like indents and other conventions. The Pennill
+        XML standard provides form-specific definitions for those forms that have unique typesetting
+        requirements. Others will follow the standard default line behavior as defined within the
+        theme.</para>
+    <heading level="2" lang="cy">Englyn unodl union</heading>
+    <para>The "straight one-rhymed <phrase lang="cy">englyn</phrase>", is the most popular form of
+        <phrase
+            lang="cy">englyn
+        </phrase>. Four-line stanzas with syllable lengths of 10, 6, 7,
+        and 7 syllables each. Traditionally, the second line is double-indented, while the third and
+        fourth lines are single-indented.</para>
+    <poem form="englyn-unodl-union" lang="cy">
+        <stanza>
+            <line>Doe gwelais / cyd â gwialen--o gorn,</line>
+            <line>Ag arno / naw cangen;</line>
+            <line>Gŵr balch / ag og ar ei ben,</line>
+            <line>A gwraig foel / o'r graig felen.</line>
+        </stanza>
+    </poem>
+    <heading level="2" lang="cy">Englyn unodl crwca</heading>
+    <para>The "crooked one-rhymed <phrase lang="cy">englyn</phrase>" reverses the order of the
+        couplets. Thus, it contains four-line stanzas with syllable lengths of 7, 7, 10, and 6
+        syllables each. The conventional indenting is likewise reversed, with the first and second
+        lines being single-indented while the last line is double-indented.</para>
+    <poem form="englyn-unodl-crwca" lang="cy">
+        <stanza>
+            <line>Mae y gŵr / yn ymguraw</line>
+            <line>A'i dylwyth / yn wyth neu naw</line>
+            <line>Dan oer hin / yn dwyn y rhaw--mewn trymwaith</line>
+            <line>Bu ganwaith / heb giniaw</line>
+        </stanza>
+    </poem>
+    <heading level="2" lang="cy">Awdl-gywydd</heading>
+    <para>Sometimes used as component within other forms, it can also be used as a standalone form.
+        Consists of a couplet of 7 syllables each. The second line is single-indented.</para>
+    <poem form="awdl-gywydd" lang="cy">
+        <stanza>
+            <line>Cynnes / ydyw'r fynwes / fau</line>
+            <line>Can fwydau / cynefodig</line>
+        </stanza>
+    </poem>
+    <heading level="2" lang="cy">Cywydd llosgyrnog</heading>
+    <para>Basic stanza of three lines, but often paired into larger stanzas of 6 lines. Each line
+        has 8 syllables, except the third and sixth, which are 7 syllables each. These shorter
+        syllables are single-indented.</para>
+    <poem form="cywydd-llosgyrnog" lang="cy">
+        <stanza>
+            <line>Y mae goroff / em a garaf</line>
+            <line>O gof aelaw / ag a folaf</line>
+            <line>O choeliaf / gael i chalon;</line>
+            <line>Am na welais / i myn Elien</line>
+            <line>O Lanurful / i lyn Aerfen</line>
+            <line>Wawr mor wen / o’r morynion</line>
+        </stanza>
+    </poem>
+    <heading level="2" lang="cy">Rhupunt byr</heading>
+    <para>Traditionally two 12-syllable lines, with each line having three sections of 4 syllables
+        in them. Some poets prefer to set these smaller groupings as independent lines, yielding six
+        lines of 4 syllables each. In this alternative construction, the third and sixth lines are
+        single-indented.</para>
+    <poem form="rhupunt" lang="cy">
+        <stanza>
+            <line>Os tra pherchid,</line>
+            <line>O mawr eurid,</line>
+            <line>Am arwredd;</line>
+            <line>Deufwy cerid,</line>
+            <line>Mwy yr enwid,</line>
+            <line>Am ei rinwedd.</line>
+        </stanza>
+    </poem>
+    <heading level="2" lang="cy">Rhupunt hir</heading>
+    <para>The "long rhupunt", adds an additional 4-syllable section to each of the two basic lines.
+        In this case, the lines are each 16-syllables long, and so it's usually broken out into four
+        8-syllable lines with the second and fourth lines being single-indented.</para>
+    <poem form="rhupunt" lang="cy">
+        <stanza>
+            <line>Un oes a wnair, / a dwy neu dair</line>
+            <line>i'r iarll a gair, / er lliw a gwedd;</line>
+            <line>A'r groes oedd grair i Dduw ddiwair</line>
+            <line>a bair Gwyry Fair / a'r Gŵr a fedd.</line>
+        </stanza>
+    </poem>
+    <heading level="2" lang="cy">Clogyrnach</heading>
+    <para>Consists of a rhyming couplet of <phrase lang="cy">cyhydedd fer</phrase>, followed by a
+        <phrase
+            lang="cy"> traeanog
+        </phrase>. This yields a four-line stanza with lines one and
+        two being single-indented, and line four being double-indented</para>
+    <poem form="clogyrnach" lang="cy">
+        <stanza>
+            <line>A chymradw / a hirgadw / hirgwyn,</line>
+            <line>A hirgur / o ddolur / 'i ddwyn;</line>
+            <line>Ac i Dduw o'i ddawn / ydd archaf arch iawn,</line>
+            <line>Awdl ffrwythlawn, / ffrwyth gymwyn.</line>
+        </stanza>
+    </poem>
+</unit>

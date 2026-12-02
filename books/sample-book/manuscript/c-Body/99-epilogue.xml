@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="https://raw.githubusercontent.com/justfoo/Pennill/refs/heads/main/pennill-1.0.0.rc4.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>
+<unit type="epilogue">
+    <heading level="1">Epilogue</heading>
+    <para>The epilogue is a concluding section that wraps up the story or themes of the book,
+        sometimes providing closure or additional context.</para>
+</unit>

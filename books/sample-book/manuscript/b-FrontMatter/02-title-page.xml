@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="https://raw.githubusercontent.com/justfoo/Pennill/refs/heads/main/pennill-1.0.0.rc4.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>
+<unit type="title-page">
+  <heading level="1">{{title}}</heading>
+  <para>Full copyright information, including year, author's name, and publishing details.</para>
+  <para>Published by {{publisher}} in {{year}}</para>
+</unit>

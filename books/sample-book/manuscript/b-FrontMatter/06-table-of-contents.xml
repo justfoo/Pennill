@@ -1,0 +1,8 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="https://raw.githubusercontent.com/justfoo/Pennill/refs/heads/main/pennill-1.0.0.rc4.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>
+<unit type="table-of-contents">
+    <heading level="1">Table of Contents</heading>
+    <para>This table of contents is automatically generated from the document structure.</para>
+    <para>In general, the Table of Contents should be programmatically derived and not manually
+        maintained.</para>
+</unit>

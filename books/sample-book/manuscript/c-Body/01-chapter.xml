@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="https://raw.githubusercontent.com/justfoo/Pennill/refs/heads/main/pennill-1.0.0.rc4.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>
+<unit type="chapter">
+  <heading level="1">Standard Chapters</heading>
+  <para>Long for chapter content is illustrated here. Lorem ipsum dolor sit amet consectetur
+    adipiscing elit. Elit dignissimos similique cupiditate esse ipsum nulla in consequat quis id.
+    Iusto quod laborum cillum eiusmod anim libero nisi cumque non cum. Odio pariatur eiusmod qui
+    excepturi ipsum dignissimos illum voluptas eligendi. Nostrud atque laborum eligendi distinctio
+    id voluptate dignissimos ad adipiscing in molestias nam.</para>
+  <heading level="2">A second-level heading</heading>
+  <para>Eos officia eos quo odio dolor dolore eum ad voluptas proident reprehenderit. Aliquip est
+    non et possimus ut quibusdam. Similique vero eiusmod esse facere adipiscing molestias facilis et
+    occaecat quo illum. Facere eligendi ducimus commodo exercitation quod est quas et. Facilis
+    commodo harum laboris sunt dolor eu minim sit officia odio aliquip.</para>
+  <para>Duis eligendi quos irure ex voluptas reprehenderit. Dolore quo aut fugiat anim minus et
+    minim dolores accusamus. Qui illum at enim dolor aliqua est in placeat. Blanditiis qui dolorum
+    dolore culpa aute at cupidatat odio consequatur esse nulla animi. Ut fugiat enim est irure id
+    eligendi consequatur est amet.</para>
+  <heading level="2">Another second-level heading</heading>
+  <para>Rerum vel et nulla aute odio cumque blanditiis praesentium. Duis assumenda sunt veniam
+    voluptate ut ducimus quis cum deserunt omnis qui. Lorem mollitia eum omnis culpa anim qui
+    eiusmod lorem assumenda. Temporibus culpa irure occaecat deserunt id corrupti minus minus
+    accusamus voluptas qui.</para>
+  <heading level="3">A third-level heading</heading>
+  <para>Nobis molestias vel nulla odio do deserunt. Ipsum similique minim dolores cillum est.
+    Praesentium irure dolore adipiscing esse occaecat nobis nisi fugiat est occaecat dignissimos.</para>
+  <heading level="4">A fourth-level heading</heading>
+  <para>Dolor vero voluptate velit rerum placeat eligendi est praesentium ut distinctio non. Dolore
+    quas eiusmod voluptas assumenda similique et voluptas in cupidatat eos. Maxime minim harum
+    possimus omnis lorem consequatur vel id cumque qui imperdiet. Aliqua qui cumque sed deserunt
+    consequat quos.</para>
+</unit>
