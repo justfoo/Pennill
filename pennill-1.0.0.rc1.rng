@@ -1,0 +1,841 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  pennill-schema.rng: semantic manuscript schema
+  Two ways to validate with the same schema
+  1. Assembled file:  root is <book>.  Checks that each kind of unit sits in
+     the right place (a foreword in front-matter, a chapter in body, ...).
+  2. Fragment file:   root is a bare <unit>.  Checks the unit's content and
+     that its type is a known one.  Which section a fragment belongs to is
+     decided by the preprocessor from its directory, and re-checked when the
+     assembled book is validated.
+  Principles
+  - Element names describe document structure and meaning.
+  - Presentation is defined outside the schema.
+  - Block element names use ordinary English words.
+  - Inline elements use short names where meaning remains obvious.
+  - Heading levels are relative to their containing unit.
+  - Inherited attributes use the nearest ancestor's value.
+  -->
+
+<grammar
+   xmlns="http://relaxng.org/ns/structure/1.0"
+   xmlns:a="http://relaxng.org"
+   xmlns:dc="http://purl.org"
+   datatypeLibrary="http://www.w3.org/2001/XMLSchema-datatypes"
+   dc:title="Pennill"
+   dc:hasVersion="1.0.0.rc1">
+
+
+   <!--
+   Attribute definitions for use in attribute groups
+   -->
+
+
+   <!-- Language, using ISO 639 / BCP 47 codes -->
+   <define name="lang.attr">
+      <attribute name="lang">
+         <data type="language" />
+      </attribute>
+   </define>
+
+   <!-- A reference to a resource such as a file or other document -->
+   <define name="ref.attr">
+      <attribute name="ref">
+         <data type="string" />
+      </attribute>
+   </define>
+
+   <!-- Serves as a named target for a link to reference elsewhere -->
+   <define name="target.attr">
+      <attribute name="target">
+         <data type="token" />
+      </attribute>
+   </define>
+
+   <!-- Mark the voice of the text; e.g. 'Chorus', etc. -->
+   <define name="voice.attr">
+      <attribute name="voice">
+         <data type="token" />
+      </attribute>
+   </define>
+
+   <!-- Structural form of a poem or stanza (e.g. haiku, limerick, villanelle). -->
+   <define name="form.attr">
+      <attribute name="form">
+         <choice>
+
+            <!-- Standard & Light Verse -->
+            <value>burns-stanza</value>
+            <value>clerihew</value>
+            <value>double-dactyl</value>
+            <value>in-memoriam</value>
+            <value>limerick</value>
+            <value>nonce-verse</value>
+            <value>nursery-rhyme</value>
+            <value>rhyme-royal</value>
+            <value>spenserian-stanza</value>
+            <value>tail-rhyme</value>
+
+            <!-- Classical Greek & Latin Forms -->
+            <value>alcaic-stanza</value>
+            <value>asclepiadean</value>
+            <value>sapphic-stanza</value>
+
+            <!-- Italian & Renaissance Forms -->
+            <value>canzone</value>
+            <value>ottava-rima</value>
+            <value>petrarchan-sonnet</value>
+            <value>terza-rima</value>
+
+            <!-- English Sonnet Forms -->
+            <value>shakespearean-sonnet</value>
+            <value>spenserian-sonnet</value>
+            <value>miltonic-sonnet</value>
+
+            <!-- French Forms -->
+            <value>ballade</value>
+            <value>chant-royal</value>
+            <value>rondeau</value>
+            <value>rondelet</value>
+            <value>rondeau-redouble</value>
+            <value>triolet</value>
+            <value>villanelle</value>
+            <value>virelai</value>
+
+            <!-- Japanese Forms -->
+            <value>haibun</value>
+            <value>haiga</value>
+            <value>haiku</value>
+            <value>hokku</value>
+            <value>katauta</value>
+            <value>renga</value>
+            <value>renku</value>
+            <value>sedoka</value>
+            <value>senryu</value>
+            <value>tanka</value>
+
+            <!-- Korean Forms -->
+            <value>gasa</value>
+            <value>hyangga</value>
+            <value>sijo</value>
+
+            <!-- Chinese Forms -->
+            <value>jueju</value>
+            <value>lushi</value>
+            <value>ci</value>
+            <value>qu</value>
+
+            <!-- Arabic, Persian, & Indic Forms -->
+            <value>bhajan</value>
+            <value>doha</value>
+            <value>ghazal</value>
+            <value>kavya</value>
+            <value>masnavi</value>
+            <value>muwashshah</value>
+            <value>qasida</value>
+            <value>rubai</value>
+            <value>rubaiyat</value>
+            <value>shloka</value>
+
+            <!-- Welsh Forms -->
+            <value>awdl-gywydd</value>
+            <value>byr-a-thoddaid</value>
+            <value>clogyrnach</value>
+            <value>cyhydedd-fer</value>
+            <value>cyhydedd-hir</value>
+            <value>cyhydedd-naw-ban</value>
+            <value>cyrch-a-chwta</value>
+            <value>cywydd-deuair-fyrion</value>
+            <value>cywydd-deuair-hirion</value>
+            <value>cywydd-llosgyrnog</value>
+            <value>englyn-cyrch</value>
+            <value>englyn-lleddfbroest</value>
+            <value>englyn-milwr</value>
+            <value>englyn-penfyr</value>
+            <value>englyn-proest-dalgron</value>
+            <value>englyn-proest-gadwynog</value>
+            <value>englyn-unodl-crwca</value>
+            <value>englyn-unodl-union</value>
+            <value>gwawdodyn</value>
+            <value>gwawdodyn-hir</value>
+            <value>hir-a-thoddaid</value>
+            <value>rhupunt</value>
+            <value>tawddgyrch-cadwynog</value>
+            <value>toddaid</value>
+
+            <!-- Extensible Forms -->
+            <data type="token">
+               <param name="pattern">x-[a-z0-9\-]+</param>
+            </data>
+
+         </choice>
+      </attribute>
+   </define>
+
+   <!-- Rhythmic or metrical pattern of a line or group of lines (e.g. iambic pentameter). -->
+   <define name="meter.attr">
+      <attribute name="meter">
+         <list>
+            <oneOrMore>
+               <choice>
+
+                  <!-- Foot types -->
+                  <value>amphibrachic</value>
+                  <value>amphimacer</value>
+                  <value>anapestic</value>
+                  <value>bacchiac</value>
+                  <value>cretic</value>
+                  <value>dactylic</value>
+                  <value>iambic</value>
+                  <value>molossus</value>
+                  <value>pyrrhic</value>
+                  <value>spondaic</value>
+                  <value>tribrach</value>
+                  <value>trochaic</value>
+
+                  <!-- Line lengths -->
+                  <value>monometer</value>
+                  <value>dimeter</value>
+                  <value>trimeter</value>
+                  <value>tetrameter</value>
+                  <value>pentameter</value>
+                  <value>hexameter</value>
+                  <value>heptameter</value>
+                  <value>octameter</value>
+
+                  <!-- Systems -->
+                  <value>accentual</value>
+                  <value>syllabic</value>
+                  <value>accentual-syllabic</value>
+                  <value>quantitative</value>
+
+                  <!-- Modifiers -->
+                  <value>catalectic</value>
+                  <value>hypercatalectic</value>
+                  <value>acephalous</value>
+
+                  <!-- Explicit absence of regular meter -->
+                  <value>free-verse</value>
+
+                  <!-- Experimental -->
+                  <data type="token">
+                     <param name="pattern">x-[a-z0-9\-]+</param>
+                  </data>
+
+               </choice>
+            </oneOrMore>
+         </list>
+      </attribute>
+   </define>
+
+
+   <!--
+   Attribute Groups
+   -->
+
+
+   <!-- Common attributes used across almost every element -->
+   <define name="common-structural.attrs">
+      <optional>
+         <ref name="lang.attr" />
+      </optional>
+      <optional>
+         <ref name="target.attr" />
+      </optional>
+   </define>
+
+   <!-- Common elements for literary usage, but not for structure and organization -->
+   <define name="common-literary.attrs">
+      <optional>
+         <ref name="voice.attr" />
+      </optional>
+   </define>
+
+   <!-- Attributes used for managing links and references -->
+   <define name="path-reference.attrs">
+      <optional>
+         <ref name="ref.attr" />
+      </optional>
+      <!-- this is in the common group, any issues with douplication? -->
+      <optional>
+         <ref name="target.attr" />
+      </optional>
+   </define>
+
+   <!-- Poetry attributes that can be appled down to the stanza and no further -->
+   <define name="poetry-form.attrs">
+      <optional>
+         <ref name="form.attr" />
+      </optional>
+   </define>
+
+   <!-- Poetry attributes that can be appled all the way down to individual lines -->
+   <define name="poetry-meter.attrs">
+      <optional>
+         <ref name="meter.attr" />
+      </optional>
+   </define>
+
+
+   <!--
+   Content Groups
+   -->
+
+
+   <!-- Block content -->
+   <define name="block">
+      <choice>
+         <!-- nested elements -->
+         <ref name="para" />
+         <ref name="blockquote" />
+         <ref name="text-break" />
+         <ref name="poem" />
+         <ref name="figure" />
+         <ref name="list" />
+      </choice>
+   </define>
+
+   <!-- Inline conent -->
+   <define name="inline">
+      <mixed>
+         <zeroOrMore>
+            <choice>
+
+               <element name="em">
+
+                  <!-- attributes -->
+                  <ref name="common-structural.attrs" />
+
+                  <!-- nested elements -->
+                  <ref name="inline" />
+
+               </element>
+
+               <element name="strong">
+
+                  <!-- attributes -->
+                  <ref name="common-structural.attrs" />
+
+                  <!-- nested elements -->
+                  <ref name="inline" />
+
+               </element>
+
+               <element name="link">
+
+                  <!-- attributes -->
+                  <ref name="common-structural.attrs" />
+                  <ref name="path-reference.attrs" />
+
+                  <!-- nested elements -->
+                  <ref name="inline" />
+
+               </element>
+
+               <element name="phrase">
+
+                  <!-- attributes -->
+                  <ref name="common-structural.attrs" />
+
+                  <!-- nested elements -->
+                  <ref name="inline" />
+
+               </element>
+
+               <element name="word">
+
+                  <!-- attributes -->
+                  <ref name="common-structural.attrs" />
+
+                  <!-- nested elements -->
+                  <ref name="inline" />
+
+               </element>
+
+            </choice>
+         </zeroOrMore>
+      </mixed>
+   </define>
+
+
+   <!--
+   Defined option sets to be used in list validation
+   -->
+
+
+   <!-- Unit types that can appear in frontmatter -->
+   <define name="front-type">
+      <choice>
+         <value>half-title-page</value>
+         <value>frontispiece</value>
+         <value>title-page</value>
+         <value>copyright-page</value>
+         <value>dedication</value>
+         <value>epigraph</value>
+         <value>table-of-contents</value>
+         <value>foreword</value>
+         <value>preface</value>
+         <value>acknowledgments</value>
+         <value>introduction</value>
+      </choice>
+   </define>
+
+   <!-- Unit types that can appear in the body -->
+   <define name="body-type">
+      <choice>
+         <value>prologue</value>
+         <value>chapter</value>
+         <value>epilogue</value>
+      </choice>
+   </define>
+
+   <!-- Unit types that can appear in backmatter -->
+   <define name="back-type">
+      <choice>
+         <value>postscript</value>
+         <value>appendix</value>
+         <value>notes</value>
+         <value>glossary</value>
+         <value>bibliography</value>
+         <value>contributors</value>
+         <value>index</value>
+         <value>errata</value>
+         <value>colophon</value>
+      </choice>
+   </define>
+
+
+   <!--
+  Basic Document Structure
+  -->
+
+   <!-- A valid document contains an assembled book, or a unit fragment -->
+   <start>
+      <choice>
+         <ref name="book" />
+         <ref name="any-unit" />
+      </choice>
+   </start>
+
+   <!-- A fully assembled book -->
+   <define name="book">
+      <element name="book">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+
+         <!-- nested elements -->
+         <optional>
+            <ref name="front-cover-unit" />
+         </optional>
+
+         <optional>
+            <ref name="front-matter" />
+         </optional>
+
+         <ref name="body" />
+
+         <optional>
+            <ref name="back-matter" />
+         </optional>
+
+         <optional>
+            <ref name="back-cover-unit" />
+         </optional>
+
+      </element>
+   </define>
+
+   <!-- The primary sections of a book, each of which may contain multiple units -->
+   <define name="front-matter">
+      <element name="front-matter">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+
+         <!-- nested elements -->
+         <zeroOrMore>
+            <ref name="front-unit" />
+         </zeroOrMore>
+
+      </element>
+   </define>
+
+   <define name="body">
+      <element name="body">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+
+         <!-- nested elements -->
+         <zeroOrMore>
+            <ref name="body-unit" />
+         </zeroOrMore>
+
+      </element>
+   </define>
+
+   <define name="back-matter">
+      <element name="back-matter">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+
+         <!-- nested elements -->
+         <zeroOrMore>
+            <ref name="back-unit" />
+         </zeroOrMore>
+
+      </element>
+   </define>
+
+   <!-- Units are the basic building blocks of a book -->
+   <define name="front-cover-unit">
+      <element name="unit">
+
+         <!-- attributes -->
+         <optional>
+            <ref name="target.attr" />
+         </optional>
+         <attribute name="type">
+            <value>front-cover</value>
+         </attribute>
+
+         <!-- nested elements -->
+         <ref name="unit.content" />
+
+      </element>
+   </define>
+
+   <define name="back-cover-unit">
+      <element name="unit">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+         <attribute name="type">
+            <value>back-cover</value>
+         </attribute>
+
+         <!-- nested elements -->
+         <ref name="unit.content" />
+
+      </element>
+   </define>
+
+   <define name="front-unit">
+      <element name="unit">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+         <attribute name="type">
+            <ref name="front-type" />
+         </attribute>
+
+         <!-- nested elements -->
+         <ref name="unit.content" />
+
+      </element>
+   </define>
+
+   <define name="body-unit">
+      <element name="unit">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+         <attribute name="type">
+            <ref name="body-type" />
+         </attribute>
+
+         <!-- nested elements -->
+         <ref name="unit.content" />
+
+      </element>
+   </define>
+
+   <define name="back-unit">
+      <element name="unit">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+         <attribute name="type">
+            <ref name="back-type" />
+         </attribute>
+
+         <!-- nested elements -->
+         <ref name="unit.content" />
+
+      </element>
+   </define>
+
+   <!-- Fragment mode: any known unit type -->
+   <define name="any-unit">
+      <element name="unit">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+         <attribute name="type">
+            <choice>
+               <value>front-cover</value>
+               <ref name="front-type" />
+               <ref name="body-type" />
+               <ref name="back-type" />
+               <value>back-cover</value>
+            </choice>
+         </attribute>
+
+         <!-- nested elements -->
+         <ref name="unit.content" />
+
+      </element>
+   </define>
+
+   <!-- A unit may be completely empty (e.g. an auto-generated table of contents). -->
+   <define name="unit.content">
+
+      <!-- attributes -->
+      <ref name="common-structural.attrs" />
+
+      <!-- nested elements -->
+      <zeroOrMore>
+         <choice>
+            <ref name="heading" />
+            <ref name="block" />
+         </choice>
+      </zeroOrMore>
+
+   </define>
+
+   <!-- Flat headings.  Level 1 is the unit's own title. -->
+   <define name="heading">
+      <element name="heading">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+         <ref name="common-literary.attrs" />
+         <attribute name="level">
+            <choice>
+               <value>1</value>
+               <value>2</value>
+               <value>3</value>
+               <value>4</value>
+            </choice>
+         </attribute>
+
+         <!-- nested elements -->
+         <ref name="inline" />
+
+      </element>
+   </define>
+
+   <!-- paragraph, the fundamental block unit of most prose -->
+   <define name="para">
+      <element name="para">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+         <ref name="common-literary.attrs" />
+
+         <!-- nested elements -->
+         <ref name="inline" />
+
+      </element>
+   </define>
+
+   <!-- a quote that's set off from the main text -->
+   <define name="blockquote">
+      <element name="blockquote">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+         <ref name="common-literary.attrs" />
+
+         <!-- nested elements -->
+         <oneOrMore>
+            <choice>
+               <ref name="para" />
+               <ref name="poem" />
+            </choice>
+         </oneOrMore>
+
+         <optional>
+            <ref name="attribution" />
+         </optional>
+
+      </element>
+   </define>
+
+   <!-- The speaker, author, or erstwhile source of the quote -->
+   <define name="attribution">
+      <element name="attribution">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+
+         <!-- nested elements -->
+         <ref name="inline" />
+
+      </element>
+   </define>
+
+   <!-- Marks a significant discontinuity or division within a larger text; e.g. passage of time,
+   etc.-->
+   <define name="text-break">
+      <element name="text-break">
+
+         <!-- nested elements -->
+         <empty />
+
+      </element>
+   </define>
+
+   <!-- Lists, ordered or unordered -->
+   <define name="list">
+      <element name="list">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+         <attribute name="type">
+            <choice>
+               <value>ordered</value>
+               <value>unordered</value>
+            </choice>
+         </attribute>
+
+         <!-- nested elements -->
+         <oneOrMore>
+            <ref name="item" />
+         </oneOrMore>
+
+      </element>
+   </define>
+
+   <!-- Individual item within a list -->
+   <define name="item">
+      <element name="item">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+
+         <!-- nested elements -->
+         <ref name="inline" />
+
+      </element>
+   </define>
+
+   <!-- Caption for inserted figures, tables, etc. -->
+   <define name="caption">
+      <element name="caption">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+
+         <!-- nested elements -->
+         <ref name="inline" />
+
+      </element>
+   </define>
+
+   <!-- Inserting an image or other media -->
+   <define name="figure">
+      <element name="figure">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+         <ref name="path-reference.attrs" />
+         <attribute name="alt">
+            <data type="string" />
+         </attribute>
+
+         <!-- nested elements -->
+         <optional>
+            <ref name="caption" />
+         </optional>
+
+      </element>
+   </define>
+
+
+   <!--
+  Support for Poetry
+    poem [> stanza] [> linegroup] > line
+  -->
+
+   <!-- an entire poetical work -->
+   <define name="poem">
+      <element name="poem">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+         <ref name="common-literary.attrs" />
+         <ref name="poetry-form.attrs" />
+         <ref name="poetry-meter.attrs" />
+
+         <!-- nested elements -->
+         <zeroOrMore>
+            <choice>
+               <ref name="heading" />
+               <ref name="stanza" />
+               <ref name="linegroup" />
+            </choice>
+         </zeroOrMore>
+         <oneOrMore>
+            <ref name="line" />
+         </oneOrMore>
+
+      </element>
+   </define>
+
+   <!-- one stanza or verse within a poetical work -->
+   <define name="stanza">
+      <element name="stanza">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+         <ref name="common-literary.attrs" />
+         <ref name="poetry-form.attrs" />
+         <ref name="poetry-meter.attrs" />
+
+         <!-- nested elements -->
+         <zeroOrMore>
+            <ref name="linegroup" />
+         </zeroOrMore>
+         <oneOrMore>
+            <ref name="line" />
+         </oneOrMore>
+
+      </element>
+   </define>
+
+   <!-- Optional grouping of lines within a stanza -->
+   <define name="linegroup">
+      <element name="linegroup">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+         <ref name="common-literary.attrs" />
+         <ref name="poetry-meter.attrs" />
+
+         <!-- nested elements -->
+         <oneOrMore>
+            <ref name="line" />
+         </oneOrMore>
+
+      </element>
+   </define>
+
+   <!-- the fundamental building block of a poem -->
+   <define name="line">
+      <element name="line">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+         <ref name="common-literary.attrs" />
+         <ref name="poetry-meter.attrs" />
+
+         <!-- nested elements -->
+         <ref name="inline" />
+
+      </element>
+   </define>
+
+</grammar>
