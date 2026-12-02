@@ -23,7 +23,7 @@
    xmlns:dc="http://purl.org"
    datatypeLibrary="http://www.w3.org/2001/XMLSchema-datatypes"
    dc:title="Pennill"
-   dc:hasVersion="1.0.0.rc1">
+   dc:hasVersion="1.0.0.rc3">
 
 
    <!--
