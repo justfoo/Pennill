@@ -15,7 +15,7 @@
   - Inline elements use short names where meaning remains obvious.
   - Heading levels are relative to their containing unit.
   - Inherited attributes use the nearest ancestor's value.
-  -->
+-->
 
 <grammar
    xmlns="http://relaxng.org/ns/structure/1.0"
@@ -23,7 +23,7 @@
    xmlns:dc="http://purl.org"
    datatypeLibrary="http://www.w3.org/2001/XMLSchema-datatypes"
    dc:title="Pennill"
-   dc:hasVersion="1.0.0.rc3">
+   dc:hasVersion="1.0.0.rc4">
 
 
    <!--
@@ -665,8 +665,7 @@
       </element>
    </define>
 
-   <!-- Marks a significant discontinuity or division within a larger text; e.g. passage of time,
-   etc.-->
+   <!-- Marks a discontinuity or division within a larger text; e.g. passage of time, etc. -->
    <define name="text-break">
       <element name="text-break">
 
@@ -744,8 +743,7 @@
 
 
    <!--
-  Support for Poetry
-    poem [> stanza] [> linegroup] > line
+  Support for Poetry: poem [> stanza] [> linegroup] > line
   -->
 
    <!-- an entire poetical work -->
@@ -759,15 +757,13 @@
          <ref name="poetry-meter.attrs" />
 
          <!-- nested elements -->
-         <zeroOrMore>
+         <oneOrMore>
             <choice>
                <ref name="heading" />
                <ref name="stanza" />
                <ref name="linegroup" />
+               <ref name="line" />
             </choice>
-         </zeroOrMore>
-         <oneOrMore>
-            <ref name="line" />
          </oneOrMore>
 
       </element>
