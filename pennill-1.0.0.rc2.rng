@@ -256,10 +256,7 @@
       <optional>
          <ref name="ref.attr" />
       </optional>
-      <!-- this is in the common group, any issues with douplication? -->
-      <optional>
-         <ref name="target.attr" />
-      </optional>
+      <!-- 'target' already provided by common.attrs -->
    </define>
 
    <!-- Poetry attributes that can be appled down to the stanza and no further -->
