@@ -23,7 +23,7 @@
    xmlns:dc="http://purl.org"
    datatypeLibrary="http://www.w3.org/2001/XMLSchema-datatypes"
    dc:title="Pennill"
-   dc:hasVersion="1.0.0.rc4">
+   dc:hasVersion="1.0.0.rc5">
 
 
    <!--
@@ -228,6 +228,13 @@
       </attribute>
    </define>
 
+   <!-- Generic extensible attribute for semantic needs not countenanced by existing schema-->
+   <define name="x-attr.attr">
+      <attribute name="x-attr">
+         <data type="string" />
+      </attribute>
+   </define>
+
 
    <!--
    Attribute Groups
@@ -241,6 +248,9 @@
       </optional>
       <optional>
          <ref name="target.attr" />
+      </optional>
+      <optional>
+         <ref name="x-attr.attr" />
       </optional>
    </define>
 
@@ -297,6 +307,20 @@
          <zeroOrMore>
             <choice>
 
+               <!-- Marks a pause or break within a line of poetry -->
+               <element name="caesura">
+
+                  <!-- attributes -->
+                  <optional>
+                     <ref name="x-attr.attr" />
+                  </optional>
+
+                  <!-- nested elements -->
+                  <empty />
+
+               </element>
+
+               <!-- Emphasis -->
                <element name="em">
 
                   <!-- attributes -->
@@ -307,6 +331,7 @@
 
                </element>
 
+               <!-- Strong Emphasis -->
                <element name="strong">
 
                   <!-- attributes -->
@@ -317,6 +342,7 @@
 
                </element>
 
+               <!-- Link to a URL or internal reference -->
                <element name="link">
 
                   <!-- attributes -->
@@ -328,6 +354,7 @@
 
                </element>
 
+               <!-- An arbitrary phrase -->
                <element name="phrase">
 
                   <!-- attributes -->
@@ -338,6 +365,7 @@
 
                </element>
 
+               <!-- A single word -->
                <element name="word">
 
                   <!-- attributes -->
@@ -665,16 +693,6 @@
       </element>
    </define>
 
-   <!-- Marks a discontinuity or division within a larger text; e.g. passage of time, etc. -->
-   <define name="text-break">
-      <element name="text-break">
-
-         <!-- nested elements -->
-         <empty />
-
-      </element>
-   </define>
-
    <!-- Lists, ordered or unordered -->
    <define name="list">
       <element name="list">
@@ -737,6 +755,21 @@
          <optional>
             <ref name="caption" />
          </optional>
+
+      </element>
+   </define>
+
+   <!-- Marks a discontinuity or division within a larger text; e.g. passage of time, etc. -->
+   <define name="text-break">
+      <element name="text-break">
+
+         <!-- attributes -->
+         <optional>
+            <ref name="x-attr.attr" />
+         </optional>
+
+         <!-- nested elements -->
+         <empty />
 
       </element>
    </define>
@@ -821,5 +854,6 @@
 
       </element>
    </define>
+
 
 </grammar>
