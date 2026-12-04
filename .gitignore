@@ -1,1 +1,5 @@
-.vscode/settings.json
+# Python / venv (local env mirrors .github/workflows/ci.yml)
+.venv/
+__pycache__/
+*.py[cod]
+

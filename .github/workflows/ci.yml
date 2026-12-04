@@ -1,0 +1,43 @@
+# Environment parity check for the Pennill publishing pipeline.
+#
+# This workflow is intentionally minimal: it pins the exact Python version and
+# verifies that `python pennil.py` runs in a clean venv, mirroring what you do
+# locally on your dev box (Win11). The real publish/build jobs will be added
+# here as the pipeline scaffold takes shape.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+    # Tag pushes are where release/publish triggers will live later.
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  env-check:
+    name: Python environment check (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Keep this in sync with .python-version / pyproject.toml.
+        python-version: ["3.12"]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip # no requirements yet; switch to `cache: 'uv'` once uv-managed deps land
+
+      - name: Create virtual environment (mirrors local .venv)
+        run: |
+          python -m venv .venv
+          ./.venv/bin/python -m pip install --upgrade pip
+
+      - name: Verify CLI entry point runs in the venv
+        run: ./.venv/bin/python pennil.py --version

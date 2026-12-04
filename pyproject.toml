@@ -1,0 +1,8 @@
+[project]
+name = "pennill"
+version = "0.0.1"
+description = "Pennill publishing pipeline CLI (python pennil.py ...)"
+requires-python = ">=3.12,<4"
+
+# No dependencies yet — add them here as the pipeline takes shape.
+dependencies = []
