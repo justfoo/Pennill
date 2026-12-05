@@ -15,8 +15,19 @@ from pathlib import Path
 
 METADATA_FILENAMES = ("metadata.yml", "metadata.yaml")
 MANUSCRIPT_DIRNAME = "manuscript"
-# Accepts c_body, c-Body, C_BODY, ... — the sample project uses "c-Body".
-C_BODY_PATTERN = re.compile(r"c[_-]body", re.IGNORECASE)
+# Manuscript sections, in book order. Each entry maps a canonical key to the
+# folder-name pattern it matches (case-insensitive; separators may be an
+# underscore, a hyphen, or absent — e.g. c_body, c-Body, and a-FrontCover all
+# match). Only the body is required for a project folder to be valid; the
+# others are optional but reported when present.
+MANUSCRIPT_SECTIONS: dict[str, re.Pattern[str]] = {
+    "Front cover": re.compile(r".*front[_-]?cover.*", re.IGNORECASE),
+    "Front matter": re.compile(r".*front[_-]?matter.*", re.IGNORECASE),
+    "Body": re.compile(r".*body.*", re.IGNORECASE),
+    "Back matter": re.compile(r".*back[_-]?matter.*", re.IGNORECASE),
+    "Back cover": re.compile(r".*back[_-]?cover.*", re.IGNORECASE),
+}
+REQUIRED_SECTIONS = ("Body",)
 
 
 @dataclass
@@ -25,13 +36,17 @@ class ProjectInfo:
 
     project_dir: Path
     metadata_file: Path | None = None
-    c_body_dir: Path | None = None
-    xml_files: list[Path] = field(default_factory=list)
+    sections: dict[str, Path | None] = field(default_factory=dict)
+    section_xml_counts: dict[str, int] = field(default_factory=dict)
     problems: list[str] = field(default_factory=list)
 
     @property
     def is_valid(self) -> bool:
         return not self.problems
+
+    @property
+    def total_xml_count(self) -> int:
+        return sum(self.section_xml_counts.values())
 
 
 def require_venv() -> bool:
@@ -39,10 +54,11 @@ def require_venv() -> bool:
     if sys.prefix != sys.base_prefix:
         return True
     if sys.platform == "win32":
-        hint = 'try running `\\.venv\\Scripts\\Activate.ps1` for Win11?'
+        hint = 'try running `.venv\\Scripts\\Activate.ps1` for Win11?'
     else:
         hint = "try running `. .venv/bin/activate`?"
     print(f"pennil: venv active : False ({hint})")
+    print()
     return False
 
 
@@ -68,12 +84,23 @@ def _find_metadata_file(project_dir: Path) -> Path | None:
     return None
 
 
-def _find_c_body_dir(manuscript_dir: Path) -> Path | None:
-    """Locate the manuscript body folder (c_body, c-Body, etc.)."""
+def _find_section_dirs(manuscript_dir: Path) -> dict[str, Path | None]:
+    """Map each manuscript-section key to its folder (or None if absent)."""
+    found: dict[str, Path] = {}
     for entry in sorted(manuscript_dir.iterdir()):
-        if entry.is_dir() and C_BODY_PATTERN.fullmatch(entry.name):
-            return entry
-    return None
+        if not entry.is_dir():
+            continue
+        for key, pattern in MANUSCRIPT_SECTIONS.items():
+            if key not in found and pattern.fullmatch(entry.name):
+                found[key] = entry
+    return {key: found.get(key) for key in MANUSCRIPT_SECTIONS}
+
+
+def _count_xml_files(section_dir: Path | None) -> int:
+    """Count XML files directly inside *section_dir* (0 if it doesn't exist)."""
+    if section_dir is None or not section_dir.is_dir():
+        return 0
+    return sum(1 for p in section_dir.iterdir() if p.is_file() and p.suffix.lower() == ".xml")
 
 
 def inspect_project_folder(project_dir: Path) -> ProjectInfo:
@@ -82,6 +109,10 @@ def inspect_project_folder(project_dir: Path) -> ProjectInfo:
     A valid project folder must contain, at minimum:
       - a metadata.yml or metadata.yaml file in its root directory; and
       - one or more XML files in the manuscript/c_body folder.
+
+    The optional a-FrontCover, b-FrontMatter, d-BackMatter, and e-BackCover
+    folders are also located (when present) so their XML file counts can be
+    reported alongside the body's.
     """
     info = ProjectInfo(project_dir=project_dir)
 
@@ -100,17 +131,18 @@ def inspect_project_folder(project_dir: Path) -> ProjectInfo:
 
     manuscript_dir = project_dir / MANUSCRIPT_DIRNAME
     if manuscript_dir.is_dir():
-        info.c_body_dir = _find_c_body_dir(manuscript_dir)
-    if info.c_body_dir is None:
-        info.problems.append(f"no body folder found under {MANUSCRIPT_DIRNAME}/")
+        info.sections = _find_section_dirs(manuscript_dir)
     else:
-        info.xml_files = sorted(
-            p
-            for p in info.c_body_dir.iterdir()
-            if p.is_file() and p.suffix.lower() == ".xml"
-        )
-        if not info.xml_files:
-            info.problems.append(f"no XML files found in {info.c_body_dir}")
+        info.sections = {key: None for key in MANUSCRIPT_SECTIONS}
+
+    for key, section_dir in info.sections.items():
+        count = _count_xml_files(section_dir)
+        info.section_xml_counts[key] = count
+        if key in REQUIRED_SECTIONS and count == 0:
+            if section_dir is None:
+                info.problems.append(f"no body folder found under {MANUSCRIPT_DIRNAME}/")
+            else:
+                info.problems.append(f"no XML files found in {section_dir}")
 
     return info
 
@@ -121,30 +153,45 @@ def main(argv: list[str] | None = None) -> int:
 
     args = build_parser().parse_args(argv)
 
-    input_path = Path(args.input_path)
-    print("pennil (args)")
-    print(f"  task       : {args.task}")
-    print(f"  input_path : {args.input_path}")
-    print(f"               exists={input_path.exists()} resolved={input_path.resolve()}")
-    print(f"  force      : {args.force}")
-    print(f"  verbose    : {args.verbose}")
+    if args.verbose:
+        input_path = Path(args.input_path)
+        print("pennil (args)")
+        print(f"  Task          : {args.task}")
+        print(f"  Input path    : {args.input_path}")
+        print(f"                  Exists?  : {input_path.exists()}")
+        print(f"                  Resolved : {input_path.resolve()}")
+        print(f"  Force?        : {args.force}")
+        print(f"  Verbose?      : {args.verbose}")
 
-    info = inspect_project_folder(input_path)
-    if not info.is_valid:
-        print(
-            f"error: the supplied directory is an invalid Pennill project folder:",
-            file=sys.stderr,
-        )
-        for problem in info.problems:
-            print(f"  - {problem}", file=sys.stderr)
-        return 1
+        info = inspect_project_folder(input_path)
+        if not info.is_valid:
+            print(
+                f"error: the supplied directory is an invalid Pennill project folder:",
+                file=sys.stderr,
+            )
+            for problem in info.problems:
+                print(f"  - {problem}", file=sys.stderr)
+            return 1
 
-    body_rel = info.c_body_dir.relative_to(input_path).as_posix()
-    print(f"  metadata   : {info.metadata_file.name}")
-    print(f"  body XMLs  : {len(info.xml_files)} in {body_rel}/")
-    print("The project folder appears to be valid.")
+        print()
+        print("pennil (project)")
+        print(f"  Metadata      : {info.metadata_file.name}")
+        print()
+        for key in MANUSCRIPT_SECTIONS:
+            section_dir = info.sections.get(key)
+            count = info.section_xml_counts[key]
+            if section_dir is None:
+                print(f"  {key:<14}: (not present)")
+            else:
+                rel = section_dir.relative_to(input_path).as_posix()
+                print(f"  {key:<14}: {count:>2} XML file(s) in {rel}/")
+        print(f"          total : {info.total_xml_count} XML file(s) in {MANUSCRIPT_DIRNAME}/")
+        print()
+        print("  The project folder appears to be valid.")
+        print()
     return 0
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
