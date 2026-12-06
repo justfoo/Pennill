@@ -73,6 +73,7 @@ def build_parser() -> argparse.ArgumentParser:
     # Required positional arguments.
     parser.add_argument("task", choices=("prepress", "publish"), help="pipeline task to run: prepress | publish")
     parser.add_argument("input_path", help="path to the input (any valid path)")
+    parser.add_argument("output_path", nargs="?", help="optional output path (defaults to ./output/<project_name>)")
     return parser
 
 
@@ -147,6 +148,12 @@ def inspect_project_folder(project_dir: Path) -> ProjectInfo:
     return info
 
 
+def get_default_output_path(input_path: Path) -> Path:
+    """Get the default output path for a project."""
+    input_name = input_path.name
+    return Path("./output") / input_name
+
+
 def main(argv: list[str] | None = None) -> int:
     if not require_venv():
         return 1
@@ -160,6 +167,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  Input path    : {args.input_path}")
         print(f"                  Exists?  : {input_path.exists()}")
         print(f"                  Resolved : {input_path.resolve()}")
+        
+        # Handle output path
+        if args.output_path:
+            output_path = Path(args.output_path)
+        else:
+            output_path = get_default_output_path(input_path)
+            
+        print(f"  Output path   : {args.output_path or '(default)'}")
+        print(f"                  Resolved : {output_path.resolve()}")
         print(f"  Force?        : {args.force}")
         print(f"  Verbose?      : {args.verbose}")
 
@@ -194,4 +210,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
