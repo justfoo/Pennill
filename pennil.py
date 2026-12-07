@@ -8,6 +8,7 @@ validation; actual task execution will be added in a later pass.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from dataclasses import dataclass, field
@@ -164,25 +165,56 @@ def main(argv: list[str] | None = None) -> int:
         input_path = Path(args.input_path)
         print("pennil (args)")
         print(f"  Task          : {args.task}")
-        print(f"  Input path    : {args.input_path}")
-        print(f"                  Exists?  : {input_path.exists()}")
-        print(f"                  Resolved : {input_path.resolve()}")
+        
+        # Input path with existence status
+        input_status = "exists" if input_path.exists() else "ERROR"
+        # For display, we want to preserve the original path format but ensure relative paths start with ./ or .\
+        if input_path.is_absolute():
+            input_display = str(input_path)
+        else:
+            # Make sure relative paths start with ./ or .\ 
+            if not input_path.as_posix().startswith("./") and not input_path.as_posix().startswith(".\\"):
+                input_display = f".{os.sep}{input_path}"
+            else:
+                input_display = str(input_path)
+        print(f"  Input path    : {input_display} ({input_status})")
         
         # Handle output path
         if args.output_path:
             output_path = Path(args.output_path)
+            output_status = "exists" if output_path.exists() else "new"
+            # For display, we want to preserve the original path format but ensure relative paths start with ./ or .\
+            if output_path.is_absolute():
+                output_display = str(output_path)
+            else:
+                # Make sure relative paths start with ./ or .\ 
+                if not output_path.as_posix().startswith("./") and not output_path.as_posix().startswith(".\\"):
+                    output_display = f".{os.sep}{output_path}"
+                else:
+                    output_display = str(output_path)
+            print(f"  Output path   : {output_display} ({output_status})")
         else:
             output_path = get_default_output_path(input_path)
-            
-        print(f"  Output path   : {args.output_path or '(default)'}")
-        print(f"                  Resolved : {output_path.resolve()}")
+            output_status = "new"
+            # For default paths, show relative path with ./ prefix
+            try:
+                output_rel_path = output_path.relative_to(Path.cwd()).as_posix()
+                if not output_rel_path.startswith("./") and not output_rel_path.startswith(".\\"):
+                    output_display = f".{os.sep}{output_rel_path}"
+                else:
+                    output_display = output_rel_path
+            except ValueError:
+                # If we can't get relative path (e.g., different drives on Windows), use absolute
+                output_display = str(output_path)
+            print(f"  Output path   : {output_display} (new, default)")
+        
         print(f"  Force?        : {args.force}")
         print(f"  Verbose?      : {args.verbose}")
 
         info = inspect_project_folder(input_path)
         if not info.is_valid:
             print(
-                f"error: the supplied directory is an invalid Pennill project folder:",
+                f"error: the supplied directory is an invalid Pennil project folder:",
                 file=sys.stderr,
             )
             for problem in info.problems:
