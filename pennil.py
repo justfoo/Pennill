@@ -155,6 +155,53 @@ def get_default_output_path(input_path: Path) -> Path:
     return Path("./output") / input_name
 
 
+def _display_path(path: Path, base_dir: Path | None = None) -> str:
+    """Format *path* for verbose display.
+
+    - Absolute paths are shown as-is (with the OS-native separator).
+    - Relative paths are made relative to *base_dir* (default: cwd), then
+      prefixed with ``./`` or ``.\\`` so they're clearly relative.
+    - If a path can't be expressed relative to *base_dir* (e.g., different
+      Windows drives), the absolute form is used instead.
+
+    Separators always match the OS convention of the running interpreter.
+    """
+    if base_dir is None:
+        base_dir = Path.cwd()
+    if path.is_absolute():
+        return str(path)
+    try:
+        rel = path.relative_to(base_dir).as_posix()
+    except ValueError:
+        # Can't express relative to base_dir (e.g., different drives on Windows);
+        # fall back to the absolute form.
+        return str(path)
+    if not rel.startswith("./") and not rel.startswith(".\\"):
+        rel = f"./{rel}"
+    # Use os.sep so the separator matches the running OS convention, then
+    # re-wrap in Path() only to normalize (no-op on already-normalized paths).
+    return str(Path(rel.replace("/", os.sep)))
+
+
+def _resolve_relative_to_cwd(path: Path, cwd: Path) -> tuple[Path | None, bool]:
+    """Resolve *path* to an absolute path and try to express it relative to *cwd*.
+
+    Returns ``(relative_path_or_None, was_absolute_input)``.  If the resolved
+    absolute path can be expressed as a sub-path of *cwd*, the first element is
+    that relative ``Path``; otherwise it's ``None`` (meaning: show the absolute
+    form).  The second element indicates whether the original input was already
+    absolute.
+    """
+    if path.is_absolute():
+        return None, True
+    resolved = path.resolve()
+    try:
+        rel = resolved.relative_to(cwd)
+    except ValueError:
+        return None, False
+    return rel, False
+
+
 def main(argv: list[str] | None = None) -> int:
     if not require_venv():
         return 1
@@ -163,51 +210,51 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.verbose:
         input_path = Path(args.input_path)
+        cwd = Path.cwd()
+
+        # Resolve the input path relative to cwd so that downstream display
+        # (and section paths derived from it) are consistently rooted there.
+        rel_input, _ = _resolve_relative_to_cwd(input_path, cwd)
+        resolved_input = input_path.resolve() if not input_path.is_absolute() else input_path
+
         print("pennil (args)")
         print(f"  Task          : {args.task}")
-        
+
         # Input path with existence status
         input_status = "exists" if input_path.exists() else "ERROR"
-        # For display, we want to preserve the original path format but ensure relative paths start with ./ or .\
-        if input_path.is_absolute():
-            input_display = str(input_path)
+        if rel_input is not None:
+            input_display = _display_path(rel_input, base_dir=cwd)
+        elif resolved_input.is_absolute():
+            input_display = str(resolved_input)
         else:
-            # Make sure relative paths start with ./ or .\ 
-            if not input_path.as_posix().startswith("./") and not input_path.as_posix().startswith(".\\"):
-                input_display = f".{os.sep}{input_path}"
-            else:
-                input_display = str(input_path)
+            input_display = str(input_path)
         print(f"  Input path    : {input_display} ({input_status})")
-        
+
         # Handle output path
         if args.output_path:
             output_path = Path(args.output_path)
             output_status = "exists" if output_path.exists() else "new"
-            # For display, we want to preserve the original path format but ensure relative paths start with ./ or .\
-            if output_path.is_absolute():
-                output_display = str(output_path)
+            rel_output, _ = _resolve_relative_to_cwd(output_path, cwd)
+            resolved_output = output_path.resolve() if not output_path.is_absolute() else output_path
+            if rel_output is not None:
+                output_display = _display_path(rel_output, base_dir=cwd)
+            elif resolved_output.is_absolute():
+                output_display = str(resolved_output)
             else:
-                # Make sure relative paths start with ./ or .\ 
-                if not output_path.as_posix().startswith("./") and not output_path.as_posix().startswith(".\\"):
-                    output_display = f".{os.sep}{output_path}"
-                else:
-                    output_display = str(output_path)
+                output_display = str(output_path)
             print(f"  Output path   : {output_display} ({output_status})")
         else:
             output_path = get_default_output_path(input_path)
-            output_status = "new"
-            # For default paths, show relative path with ./ prefix
-            try:
-                output_rel_path = output_path.relative_to(Path.cwd()).as_posix()
-                if not output_rel_path.startswith("./") and not output_rel_path.startswith(".\\"):
-                    output_display = f".{os.sep}{output_rel_path}"
-                else:
-                    output_display = output_rel_path
-            except ValueError:
-                # If we can't get relative path (e.g., different drives on Windows), use absolute
+            rel_output, _ = _resolve_relative_to_cwd(output_path, cwd)
+            resolved_output = output_path.resolve() if not output_path.is_absolute() else output_path
+            if rel_output is not None:
+                output_display = _display_path(rel_output, base_dir=cwd)
+            elif resolved_output.is_absolute():
+                output_display = str(resolved_output)
+            else:
                 output_display = str(output_path)
             print(f"  Output path   : {output_display} (new, default)")
-        
+
         print(f"  Force?        : {args.force}")
         print(f"  Verbose?      : {args.verbose}")
 
@@ -221,6 +268,13 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  - {problem}", file=sys.stderr)
             return 1
 
+        # Use the resolved input path as the base for section display so that
+        # section paths are consistently rooted at the same place.
+        if rel_input is not None:
+            section_base = cwd / rel_input
+        else:
+            section_base = resolved_input
+
         print()
         print("pennil (project)")
         print(f"  Metadata      : {info.metadata_file.name}")
@@ -231,9 +285,21 @@ def main(argv: list[str] | None = None) -> int:
             if section_dir is None:
                 print(f"  {key:<14}: (not present)")
             else:
-                rel = section_dir.relative_to(input_path).as_posix()
-                print(f"  {key:<14}: {count:>2} XML file(s) in {rel}/")
-        print(f"          total : {info.total_xml_count} XML file(s) in {MANUSCRIPT_DIRNAME}/")
+                # Build the display path relative to cwd, with ./ or .\ prefix.
+                try:
+                    rel_section = section_dir.relative_to(cwd)
+                    section_display = _display_path(rel_section, base_dir=cwd)
+                except ValueError:
+                    section_display = str(section_dir)
+                print(f"  {key:<14}: {count:>2} XML file(s) in {section_display}\\")
+
+        manuscript_dir = section_base / MANUSCRIPT_DIRNAME
+        try:
+            rel_manuscript = manuscript_dir.relative_to(cwd)
+            manuscript_display = _display_path(rel_manuscript, base_dir=cwd)
+        except ValueError:
+            manuscript_display = str(manuscript_dir)
+        print(f"          total : {info.total_xml_count} XML file(s) in {manuscript_display}\\")
         print()
         print("  The project folder appears to be valid.")
         print()
