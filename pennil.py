@@ -49,7 +49,10 @@ from pathlib import Path  # all filesystem work uses pathlib
 try:
     import yaml  # PyYAML — used to read the project's metadata file
 except ImportError as exc:  # pragma: no cover - environment problem, not logic
-    print(f"pennil: missing dependency ({exc}); try `pip install pyyaml`?", file=sys.stderr)
+    print(
+        f"pennil: missing dependency ({exc}); try `pip install pyyaml`?",
+        file=sys.stderr,
+    )
     raise SystemExit(1)
 
 
@@ -65,6 +68,12 @@ DEFAULT_THEME = "default"
 
 # Name of the subdirectory that holds the manuscript section folders.
 MANUSCRIPT_DIRNAME = "manuscript"
+
+
+# The valid output formats recognized in a project's metadata 'output' list.
+# Each is reported (True/False) in verbose mode depending on whether it
+# appears in the metadata file.
+VALID_OUTPUT_FORMATS = ("web", "epub", "print")
 
 
 # Manuscript sections, in book order. Each entry maps a canonical key to the
@@ -201,7 +210,9 @@ def _find_metadata_file(project_dir: Path) -> Path | None:
     return None
 
 
-def _read_metadata_values(metadata_file: Path, keys: tuple[str, ...]) -> dict[str, object]:
+def _read_metadata_values(
+    metadata_file: Path, keys: tuple[str, ...]
+) -> dict[str, object]:
     """Read selected top-level keys from the project's metadata YAML file.
 
     Returns a dict mapping each requested key to its value from the parsed
@@ -472,7 +483,7 @@ def main(argv: list[str] | None = None) -> int:
 
             # Echo the boolean switches for completeness.
         print(f"  Force?        : {args.force}")
-        print(f"  Verbose?      : {args.verbose}")
+        # print(f"  Verbose?      : {args.verbose}")
 
         # ---- Report section 2: project folder validation -----------------
         # Validate the input folder; on failure, list each problem on stderr
@@ -528,17 +539,30 @@ def main(argv: list[str] | None = None) -> int:
         )
         print()
 
-                # Metadata file name only (its full path is redundant given the input
+        # Metadata file name only (its full path is redundant given the input
         # path shown above).
-        print(f"  Metadata      : {info.metadata_file.name}\n")
+        print(f"  Metadata      : {info.metadata_file.name}")
 
-        # Read the 'theme' and 'output' keys from the metadata YAML file and
-        # report their values.  Missing/unreadable entries show as "(not set)".
+        # Read the 'theme' and 'output' keys from the metadata YAML file.
         meta_values = _read_metadata_values(info.metadata_file, ("theme", "output"))
         theme_value = meta_values["theme"]
         output_value = meta_values["output"]
-        print(f"  Theme         : {theme_value if theme_value is not None else '(not set)'}")
-        print(f"  Output (meta) : {output_value if output_value is not None else '(not set)'}\n")
+
+        print(
+            f"    Theme       : {theme_value if theme_value is not None else '(not set)'}"
+        )
+
+        # Report each valid output format as True/False depending on whether it
+        # appears in the metadata 'output' list.  If the key is missing or isn't
+        # a list, every format reports False.
+        requested_formats = (
+            {str(item).lower() for item in output_value}
+            if isinstance(output_value, list)
+            else set()
+        )
+        for fmt in VALID_OUTPUT_FORMATS:
+            print(f"    Output {fmt:<5}: {fmt.lower() in requested_formats}")
+        print()
 
         # Validation passed (we returned early above otherwise).
         print("  The project folder appears to be valid.")
@@ -549,4 +573,3 @@ def main(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     # Standard CLI entry: run main() and propagate its exit code.
     raise SystemExit(main())
-
