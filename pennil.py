@@ -201,6 +201,26 @@ def _find_metadata_file(project_dir: Path) -> Path | None:
     return None
 
 
+def _read_metadata_values(metadata_file: Path, keys: tuple[str, ...]) -> dict[str, object]:
+    """Read selected top-level keys from the project's metadata YAML file.
+
+    Returns a dict mapping each requested key to its value from the parsed
+    YAML document.  Keys that are absent (or if the file can't be read or
+    parsed) map to None so callers never have to guard against KeyErrors.
+    """
+    values: dict[str, object] = {key: None for key in keys}
+    try:
+        with open(metadata_file, "r", encoding="utf-8") as fh:
+            data = yaml.safe_load(fh)
+    except (OSError, yaml.YAMLError):
+        return values
+    if isinstance(data, dict):
+        for key in keys:
+            if key in data:
+                values[key] = data[key]
+    return values
+
+
 def _find_section_dirs(manuscript_dir: Path) -> dict[str, Path | None]:
     """Map each manuscript-section key to its folder (or None if absent).
 
@@ -508,9 +528,17 @@ def main(argv: list[str] | None = None) -> int:
         )
         print()
 
-        # Metadata file name only (its full path is redundant given the input
+                # Metadata file name only (its full path is redundant given the input
         # path shown above).
         print(f"  Metadata      : {info.metadata_file.name}\n")
+
+        # Read the 'theme' and 'output' keys from the metadata YAML file and
+        # report their values.  Missing/unreadable entries show as "(not set)".
+        meta_values = _read_metadata_values(info.metadata_file, ("theme", "output"))
+        theme_value = meta_values["theme"]
+        output_value = meta_values["output"]
+        print(f"  Theme         : {theme_value if theme_value is not None else '(not set)'}")
+        print(f"  Output (meta) : {output_value if output_value is not None else '(not set)'}\n")
 
         # Validation passed (we returned early above otherwise).
         print("  The project folder appears to be valid.")
