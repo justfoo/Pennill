@@ -20,7 +20,9 @@ Script layout (top to bottom):
     ``_resolve_relative_to_cwd``) used only for pretty-printing paths in
     verbose mode.
   * ``main()``: wires everything together — parse args, validate the input
-    folder, and print a report when ``--verbose`` is given.
+  folder, print a report when ``--verbose`` is given, then dispatch to the
+  workflows in the ``workflows/`` package (prepress always; web/epub/print
+  per the metadata 'output' list).
 
 A "Pennill project folder" is expected to look like this::
 
@@ -54,6 +56,13 @@ except ImportError as exc:  # pragma: no cover - environment problem, not logic
         file=sys.stderr,
     )
     raise SystemExit(1)
+
+# Pipeline workflows (one module per workflow in the workflows/ package).
+# Each exposes a run(force: bool) function; see workflows/__init__.py.
+from workflows import epub as epub_workflow  # noqa: E402  (after yaml guard)
+from workflows import prepress as prepress_workflow  # noqa: E402
+from workflows import print as print_workflow  # noqa: E402
+from workflows import web as web_workflow  # noqa: E402
 
 
 # Filenames (checked in order) that mark the root of a Pennill project.
@@ -405,13 +414,17 @@ def main(argv: list[str] | None = None) -> int:
     Flow:
       1. Verify we're running inside a virtualenv (fatal if not).
       2. Parse command-line arguments via ``build_parser()``.
-      3. If ``--verbose``, print an "args" report (task, input/output paths,
+      3. Validate the input folder; on failure, report problems and return 1.
+         If ``--verbose``, print an "args" report (task, input/output paths,
          switches) followed by a "project" report (metadata file and per-section
-         XML counts) after validating the input folder.
-      4. Return 0 on success or 1 on any failure (no venv / invalid project).
+         XML counts).
+      4. Dispatch to workflows: prepress always runs first; the web/epub/print
+         workflows run only when their format appears in the metadata 'output'
+         list.  Each receives the -f/--force switch value.
+      5. Return 0 on success or 1 on any failure (no venv / invalid project).
 
-    Task execution itself is not yet implemented; this function currently only
-    validates and reports.
+    The workflow modules are currently placeholders; real task execution will
+    be developed in a later pass.
 
     Args:
         argv: Optional argument list (defaults to ``sys.argv[1:]`` via argparse);
@@ -423,10 +436,17 @@ def main(argv: list[str] | None = None) -> int:
 
     args = build_parser().parse_args(argv)
 
-    # Steps 2-3: the entire reporting block is gated on --verbose; without it,
-    # main() currently does nothing beyond argument parsing and returns 0.
+                # Step 2: resolve the input path once, up front.  It's needed both by the
+    # verbose report below and by the workflow dispatch at the end of main().
+    input_path = Path(args.input_path)
+
+    # Step 3: validate the project folder (needed for both modes).  On failure,
+    # list each problem on stderr and exit with a non-zero status.  In verbose
+    # mode the problems are also listed again inside the report block below;
+    # that duplication is intentional so the full report stands alone.
+    info = inspect_project_folder(input_path)
+
     if args.verbose:
-        input_path = Path(args.input_path)
         cwd = Path.cwd()
 
         # Resolve the input path relative to cwd so that downstream display
@@ -485,10 +505,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  Force?        : {args.force}")
         # print(f"  Verbose?      : {args.verbose}")
 
-        # ---- Report section 2: project folder validation -----------------
-        # Validate the input folder; on failure, list each problem on stderr
-        # and exit with a non-zero status.
-        info = inspect_project_folder(input_path)
+                # ---- Report section 2: project folder validation -----------------
         if not info.is_valid:
             print(
                 f"error: the supplied directory is an invalid Pennil project folder:",
@@ -543,7 +560,8 @@ def main(argv: list[str] | None = None) -> int:
         # path shown above).
         print(f"  Metadata      : {info.metadata_file.name}")
 
-        # Read the 'theme' and 'output' keys from the metadata YAML file.
+                        # Read the 'theme' and 'output' keys from the metadata YAML file for
+        # reporting; the same values drive workflow dispatch below.
         meta_values = _read_metadata_values(info.metadata_file, ("theme", "output"))
         theme_value = meta_values["theme"]
         output_value = meta_values["output"]
@@ -567,6 +585,31 @@ def main(argv: list[str] | None = None) -> int:
         # Validation passed (we returned early above otherwise).
         print("  The project folder appears to be valid.")
         print()
+
+        # ---- Step 4: workflow dispatch ---------------------------------------
+    # Determine which output formats were requested from the metadata 'output'
+    # list (re-read here so it's available even in non-verbose mode).  If the
+    # key is missing or isn't a list, no format is requested and only prepress
+    # runs.
+    meta_values = _read_metadata_values(info.metadata_file, ("theme", "output"))
+    output_value = meta_values["output"]
+    requested_formats = (
+        {str(item).lower() for item in output_value}
+        if isinstance(output_value, list)
+        else set()
+    )
+
+    # Prepress always runs first, regardless of task or metadata.  The format
+    # workflows then run in VALID_OUTPUT_FORMATS order (web -> epub -> print),
+    # each only when its format appears in the metadata 'output' list.
+    prepress_workflow.run(args.force)
+    if "web" in requested_formats:
+        web_workflow.run(args.force)
+    if "epub" in requested_formats:
+        epub_workflow.run(args.force)
+    if "print" in requested_formats:
+        print_workflow.run(args.force)
+
     return 0
 
 
