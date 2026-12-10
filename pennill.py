@@ -485,7 +485,7 @@ def main(argv: list[str] | None = None) -> int:
             elif resolved_output.is_absolute():
                 output_display = str(resolved_output)
             else:
-                output_display = str(output_path)
+                                output_display = str(output_path)
             print(f"  Output path   : {output_display} ({output_status})")
         else:
             output_path = get_default_output_path(input_path)
@@ -501,7 +501,7 @@ def main(argv: list[str] | None = None) -> int:
                 output_display = str(output_path)
             print(f"  Output path   : {output_display} (new, default)")
 
-            # Echo the boolean switches for completeness.
+        # Echo the boolean switches for completeness.
         print(f"  Force?        : {args.force}")
         # print(f"  Verbose?      : {args.verbose}")
 
@@ -586,7 +586,7 @@ def main(argv: list[str] | None = None) -> int:
         print("  The project folder appears to be valid.")
         print()
 
-        # ---- Step 4: workflow dispatch ---------------------------------------
+                # ---- Step 4: workflow dispatch ---------------------------------------
     # Determine which output formats were requested from the metadata 'output'
     # list (re-read here so it's available even in non-verbose mode).  If the
     # key is missing or isn't a list, no format is requested and only prepress
@@ -599,10 +599,26 @@ def main(argv: list[str] | None = None) -> int:
         else set()
     )
 
-    # Prepress always runs first, regardless of task or metadata.  The format
-    # workflows then run in VALID_OUTPUT_FORMATS order (web -> epub -> print),
-    # each only when its format appears in the metadata 'output' list.
-    prepress_workflow.run(args.force)
+    # Resolve the output directory once and pass it to every workflow.  The same
+    # branch logic used by the verbose report above applies here: use the
+    # user-supplied path when given, otherwise the ./output/<project_name> default.
+    if args.output_path:
+        resolved_output_dir = Path(args.output_path)
+    else:
+        resolved_output_dir = get_default_output_path(input_path)
+
+    # Prepress always runs first, regardless of task or metadata.  It receives the
+    # validated ProjectInfo (so it need not re-derive section locations), the
+    # resolved output directory, and both switches.  If prepress reports failure
+    # (e.g., the user declined to overwrite an existing document without --force),
+    # we stop here rather than running downstream workflows on stale input.
+    if not prepress_workflow.run(
+        info, resolved_output_dir, force=args.force, verbose=args.verbose
+    ):
+        return 1
+
+    # The format workflows then run in VALID_OUTPUT_FORMATS order (web -> epub ->
+    # print), each only when its format appears in the metadata 'output' list.
     if "web" in requested_formats:
         web_workflow.run(args.force)
     if "epub" in requested_formats:
