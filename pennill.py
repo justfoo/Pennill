@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Pennill publishing pipeline — CLI entry point (stub).
+"""pennill publishing pipeline — CLI entry point (stub).
 
 Handles environment check, argument parsing/reporting, and project folder
 validation; actual task execution will be added in a later pass.
 
 Script layout (top to bottom):
 
-  * Constants describing the expected Pennill project-folder structure.
+  * Constants describing the expected pennill project-folder structure.
   * ``ProjectInfo``: a dataclass holding the result of validating one
     candidate project folder.
   * ``require_venv()``: guard that refuses to run outside a virtualenv.
@@ -24,7 +24,7 @@ Script layout (top to bottom):
   workflows in the ``workflows/`` package (prepress always; web/epub/print
   per the metadata 'output' list).
 
-A "Pennill project folder" is expected to look like this::
+A "pennill project folder" is expected to look like this::
 
     <project>/
         metadata.yml          (or metadata.yaml) — required
@@ -52,7 +52,7 @@ try:
     import yaml  # PyYAML — used to read the project's metadata file
 except ImportError as exc:  # pragma: no cover - environment problem, not logic
     print(
-        f"pennil: missing dependency ({exc}); try `pip install pyyaml`?",
+        f"pennill: missing dependency ({exc}); try `pip install pyyaml`?",
         file=sys.stderr,
     )
     raise SystemExit(1)
@@ -65,7 +65,7 @@ from workflows import print as print_workflow  # noqa: E402
 from workflows import web as web_workflow  # noqa: E402
 
 
-# Filenames (checked in order) that mark the root of a Pennill project.
+# Filenames (checked in order) that mark the root of a pennill project.
 METADATA_FILENAMES = ("metadata.yml", "metadata.yaml")
 
 
@@ -105,7 +105,7 @@ REQUIRED_SECTIONS = ("Body",)
 
 @dataclass
 class ProjectInfo:
-    """Result of inspecting a candidate Pennill project folder.
+    """Result of inspecting a candidate pennill project folder.
 
     This is the single return value of ``inspect_project_folder()`` and
     carries everything the caller needs to decide validity and (later) to
@@ -159,7 +159,7 @@ def require_venv() -> bool:
         hint = "try running `.venv\\Scripts\\Activate.ps1` for Win11?"
     else:
         hint = "try running `. .venv/bin/activate`?"
-    print(f"pennil: venv active : False ({hint})")
+    print(f"pennill: venv active : False ({hint})")
     print()
     return False
 
@@ -169,16 +169,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     The interface is::
 
-        pennil [-f] [-v] <task> <input_path> [output_path]
+        pennill [-f] [-v] <task> <input_path> [output_path]
 
     where ``task`` is one of "prepress" or "publish", ``input_path`` points
-    at a Pennill project folder, and ``output_path`` is optional (defaults to
+    at a pennill project folder, and ``output_path`` is optional (defaults to
     ./output/<project_name>).  Returns the configured parser; ``main()`` calls
     ``parse_args()`` on it.
     """
     parser = argparse.ArgumentParser(
-        prog="pennil",
-        description="Pennill publishing pipeline (task execution pending)",
+        prog="pennill",
+        description="pennill publishing pipeline (task execution pending)",
     )
     # Optional switches (-h/--help is provided automatically by argparse).
     parser.add_argument(
@@ -282,7 +282,7 @@ def _count_xml_files(section_dir: Path | None) -> int:
 
 
 def inspect_project_folder(project_dir: Path) -> ProjectInfo:
-    """Validate *project_dir* as a Pennill project folder.
+    """Validate *project_dir* as a pennill project folder.
 
     A valid project folder must contain, at minimum:
       - a metadata.yml or metadata.yaml file in its root directory; and
@@ -457,7 +457,7 @@ def main(argv: list[str] | None = None) -> int:
         )
 
         # ---- Report section 1: the arguments as parsed -------------------
-        print("pennil (args)")
+        print("pennill (args)")
         print(f"  Task          : {args.task}")
 
         # Input path with existence status.  Prefer the cwd-relative form when
@@ -508,7 +508,7 @@ def main(argv: list[str] | None = None) -> int:
                 # ---- Report section 2: project folder validation -----------------
         if not info.is_valid:
             print(
-                f"error: the supplied directory is an invalid Pennil project folder:",
+                f"error: the supplied directory is an invalid pennill project folder:",
                 file=sys.stderr,
             )
             for problem in info.problems:
@@ -526,7 +526,7 @@ def main(argv: list[str] | None = None) -> int:
             section_base = resolved_input
 
         print()
-        print("pennil (project)")
+        print("pennill (project)")
 
         # One line per manuscript section, in book order: XML count plus the
         # folder location (or "(not present)" when the section is absent).
