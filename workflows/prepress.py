@@ -87,7 +87,7 @@ def _read_fragments(section_dir: Path | None) -> list[str]:
         if not (entry.is_file() and entry.suffix.lower() == ".xml"):
             continue
         try:
-            raw = entry.read_text(encoding="utf-8")
+            raw = entry.read_text(encoding="utf-8-sig")
         except OSError as exc:  # pragma: no cover - environment problem
             print(f"pennill: could not read {entry}: {exc}", file=sys.stderr)
             continue
