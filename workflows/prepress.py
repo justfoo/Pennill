@@ -19,6 +19,11 @@ Assembly rules:
   * The assembled document is wrapped once in a single canonical XML
     declaration that references the pennill RelaxNG schema via its canonical
     URL.
+  * Finally, every ``{{token}}`` placeholder in the completed document is
+    replaced with the value of the matching top-level key from the project's
+    metadata YAML file (e.g. ``{{title}}`` -> "Pennill Sample & Documentation").
+    Tokens without a matching metadata key are left untouched and reported as
+    warnings so they're easy to spot.
 
 The workflow receives the already-computed :class:`ProjectInfo` from the CLI so
 nothing has to be re-derived, plus the resolved output path and the verbose /
@@ -31,6 +36,8 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+
+import yaml  # PyYAML — used to read token values from the project's metadata file
 
 # Import ProjectInfo only for type-hint clarity; guarded so this module stays
 # importable even if pennill.py's import surface changes.  The dataclass is not
@@ -56,6 +63,11 @@ _XML_DECL_RE = re.compile(r"<\?xml\b[^>]*\?>", re.IGNORECASE)
 # <?xml-model ...?> schema hint).  Stripping these keeps the assembled document
 # clean; a single canonical declaration is added back at the end instead.
 _PROCESSING_INSTR_RE = re.compile(r"<\?.*?\?>", re.DOTALL)
+
+# Matches a metadata token placeholder like {{title}} or {{year}} in the
+# manuscript fragments.  Token names follow identifier rules (letters, digits,
+# underscore, hyphen; must not start with a digit).
+_TOKEN_RE = re.compile(r"\{\{([A-Za-z_][A-Za-z0-9_-]*)\}\}")
 
 
 def _strip_declarations(text: str) -> str:
@@ -108,6 +120,59 @@ def _wrap(element_name: str, fragments: list[str]) -> str:
         return ""
     inner = "\n\n".join(fragments)
     return f"<{element_name}>\n{inner}\n</{element_name}>"
+
+
+def _load_token_map(metadata_file: Path | None) -> dict[str, str]:
+    """Load the project's metadata YAML into a token-name -> value string map.
+
+    Only top-level scalar values (str/int/float/bool) are usable as plain-text
+    substitutions, so nested structures (lists/dicts such as ``output``) are
+    skipped.  Values are converted with ``str()`` (so ``year: 2026`` becomes
+    "2026").  Returns an empty dict when *metadata_file* is None or can't be
+    read/parsed, so token substitution degrades gracefully to a no-op.
+    """
+    if metadata_file is None or not metadata_file.is_file():
+        return {}
+    try:
+        with open(metadata_file, "r", encoding="utf-8") as fh:
+            data = yaml.safe_load(fh)
+    except (OSError, yaml.YAMLError):
+        print(
+            f"pennill: could not read metadata file {metadata_file}; "
+            "skipping token substitution",
+            file=sys.stderr,
+        )
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {
+        key: str(value)
+        for key, value in data.items()
+        if isinstance(value, (str, int, float, bool))
+    }
+
+
+def _substitute_tokens(
+    document: str, token_map: dict[str, str]
+) -> tuple[str, list[str]]:
+    """Replace every ``{{key}}`` token in *document* with its mapped value.
+
+    Tokens whose key is missing from *token_map* are left untouched and
+    collected (deduplicated, sorted) so the caller can warn about them.  Note
+    that a metadata value which itself contains a ``{{...}}`` sequence would be
+    reported as unresolved even though it came from the metadata file.
+
+    Returns:
+        A tuple of ``(substituted_text, unresolved_token_names)``.
+    """
+
+    def _replace(match: re.Match[str]) -> str:
+        key = match.group(1)
+        return token_map.get(key, match.group(0))
+
+    substituted = _TOKEN_RE.sub(_replace, document)
+    unresolved = sorted({m.group(1) for m in _TOKEN_RE.finditer(substituted)})
+    return substituted, unresolved
 
 
 def _confirm_overwrite(output_file: Path, verbose: bool) -> bool:
@@ -230,6 +295,23 @@ def run(
         'schematypens="http://relaxng.org/ns/structure/1.0"?>'
     )
     document = f"{declaration}\n{assembled_body}\n"
+
+    # ---- Substitute {{token}} placeholders from project metadata -----------
+    token_map = _load_token_map(getattr(info, "metadata_file", None))
+    total_tokens = len(_TOKEN_RE.findall(document))
+    document, unresolved_tokens = _substitute_tokens(document, token_map)
+    log(
+        f"Token substitution: {total_tokens - len(unresolved_tokens)} of "
+        f"{total_tokens} placeholder(s) resolved from metadata."
+    )
+    if unresolved_tokens:
+        # Surface even in non-verbose mode — leftover tokens almost always mean
+        # a missing key in the project's metadata file.
+        print(
+            "pennill: warning: unresolved token(s) left as-is: "
+            + ", ".join(f"{{{{{t}}}}}" for t in unresolved_tokens),
+            file=sys.stderr,
+        )
 
     # ---- Write the output --------------------------------------------------
     try:
