@@ -162,18 +162,38 @@ def _substitute_tokens(
     that a metadata value which itself contains a ``{{...}}`` sequence would be
     reported as unresolved even though it came from the metadata file.
 
+    Metadata values are XML-escaped before substitution to ensure the resulting
+    document is well-formed XML.  The following characters are escaped:
+      - ``&`` → ``&amp;``
+      - ``<`` → ``&lt;``
+      - ``>`` → ``&gt;``
+      - ``"`` → ``&quot;``
+      - ``'`` → ``&apos;``
+
     Returns:
         A tuple of ``(substituted_text, unresolved_token_names)``.
     """
 
+    def _escape_xml(text: str) -> str:
+        """Escape XML reserved characters in *text*."""
+        return (
+            text.replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace('"', "&quot;")
+            .replace("'", "&apos;")
+        )
+
     def _replace(match: re.Match[str]) -> str:
         key = match.group(1)
-        return token_map.get(key, match.group(0))
+        if key in token_map:
+            # Escape the value before substitution to ensure valid XML
+            return _escape_xml(token_map[key])
+        return match.group(0)
 
     substituted = _TOKEN_RE.sub(_replace, document)
     unresolved = sorted({m.group(1) for m in _TOKEN_RE.finditer(substituted)})
     return substituted, unresolved
-
 
 def _confirm_overwrite(output_file: Path, verbose: bool) -> bool:
     """Interactively ask whether it's OK to replace an existing *output_file*.
