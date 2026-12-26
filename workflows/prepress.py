@@ -24,6 +24,10 @@ Assembly rules:
     metadata YAML file (e.g. ``{{title}}`` -> "Pennill Sample & Documentation").
     Tokens without a matching metadata key are left untouched and reported as
     warnings so they're easy to spot.
+  * Local resources referenced by ``ref="..."`` or ``href="..."`` attributes
+    (excluding remote URLs and fragment-only references) are copied into the
+    prepress folder and the assembled document is rewritten so those
+    attributes point at the copies via relative links.
 
 The workflow receives the already-computed :class:`ProjectInfo` from the CLI so
 nothing has to be re-derived, plus the resolved output path and the verbose /
@@ -34,8 +38,10 @@ to overwrite an existing document (without ``--force``).
 from __future__ import annotations
 
 import re
+import shutil
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 import yaml  # PyYAML — used to read token values from the project's metadata file
 
@@ -68,6 +74,15 @@ _PROCESSING_INSTR_RE = re.compile(r"<\?.*?\?>", re.DOTALL)
 # manuscript fragments.  Token names follow identifier rules (letters, digits,
 # underscore, hyphen; must not start with a digit).
 _TOKEN_RE = re.compile(r"\{\{([A-Za-z_][A-Za-z0-9_-]*)\}\}")
+
+# Matches a ``ref="..."`` or ``href="..."`` attribute (with or without an
+# ``xlink:``/``xml:`` namespace prefix).  The value is captured in group 2.
+_LOCAL_REF_RE = re.compile(
+    r"""(?P<attr>(?:[\w.-]+:)?(?:ref|href))\s*=\s*(?P<quote>["'])(?P<value>[^"']*)(?P=quote)"""
+)
+
+# Schemes that mark a reference as remote rather than a local file.
+_REMOTE_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 
 
 def _strip_declarations(text: str) -> str:
@@ -194,6 +209,97 @@ def _substitute_tokens(
     substituted = _TOKEN_RE.sub(_replace, document)
     unresolved = sorted({m.group(1) for m in _TOKEN_RE.finditer(substituted)})
     return substituted, unresolved
+
+def _collect_local_resources(
+    document: str,
+    section_dirs: list[Path | None],
+    prepress_dir: Path,
+    verbose: bool,
+) -> str:
+    """Copy locally referenced assets into *prepress_dir* and rewrite links.
+
+    Every ``ref="..."`` / ``href="..."`` attribute value in *document* is
+    examined.  Values that are remote (they carry a URL scheme such as
+    ``https:``), empty, or fragment-only (``#id``) are left untouched.  For
+    everything else the value is treated as a path relative to the manuscript
+    section folder it came from; when that file exists it is copied into
+    *prepress_dir* (preserving the file name, with a numeric suffix on
+    collision) and the attribute is rewritten to a relative link pointing at
+    the copy.
+
+    Because the assembled document is flat, the source folder for each
+    reference is resolved by trying every known section folder in turn and
+    using the first one where the referenced file exists.
+
+    Returns the document with rewritten ``ref``/``href`` attribute values.
+    """
+    # Map of source file -> destination path inside the prepress folder, so
+    # repeated references to the same asset share a single copy.
+    copied: dict[Path, Path] = {}
+
+    def _destination_for(source: Path) -> Path:
+        """Return the (possibly new) destination path for *source* in prepress."""
+        if source in copied:
+            return copied[source]
+        dest = prepress_dir / source.name
+        # Avoid clobbering an unrelated file (or an earlier copy) with the
+        # same name by appending -1, -2, ... before the extension.
+        counter = 1
+        while dest.exists() and dest not in copied.values():
+            dest = prepress_dir / f"{source.stem}-{counter}{source.suffix}"
+            counter += 1
+        try:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if not dest.exists():
+                shutil.copy2(source, dest)
+        except OSError as exc:  # pragma: no cover - environment problem
+            print(
+                f"pennill: could not copy resource {source} to {dest}: {exc}",
+                file=sys.stderr,
+            )
+            return dest
+        copied[source] = dest
+        return dest
+
+    def _rewrite(match: re.Match[str]) -> str:
+        value = match.group("value")
+        # Skip remote URLs, empty values, and fragment-only references.
+        if not value or value.startswith("#") or _REMOTE_SCHEME_RE.match(value):
+            return match.group(0)
+
+        # Strip any fragment/query suffix before resolving the file path.
+        path_part = re.split(r"[#?]", value, maxsplit=1)[0]
+        if not path_part:
+            return match.group(0)
+
+        # Resolve the reference against each candidate section folder; use
+        # the first one where the file actually exists.
+        resolved: Path | None = None
+        for section_dir in section_dirs:
+            if section_dir is None:
+                continue
+            candidate = (section_dir / unquote(path_part)).resolve()
+            if candidate.is_file():
+                resolved = candidate
+                break
+        if resolved is None:
+            # Not a local file we can find — leave the reference as-is.
+            return match.group(0)
+
+        dest = _destination_for(resolved)
+        if not dest.exists():
+            # Copy failed earlier; leave the reference untouched.
+            return match.group(0)
+
+        # Preserve any fragment suffix (e.g. "image.svg#viewbox").
+        suffix = value[len(path_part):]
+        relative = dest.relative_to(prepress_dir).as_posix()
+        if verbose:
+            print(f"  [prepress] Collected resource: {resolved} -> {dest}")
+        return f'{match.group("attr")}="{relative}{suffix}"'
+
+    return _LOCAL_REF_RE.sub(_rewrite, document)
+
 
 def _confirm_overwrite(output_file: Path, verbose: bool) -> bool:
     """Interactively ask whether it's OK to replace an existing *output_file*.
@@ -333,9 +439,21 @@ def run(
             file=sys.stderr,
         )
 
-    # ---- Write the output --------------------------------------------------
+    # ---- Collect local resources referenced by ref/href attributes ---------
+    # The prepress folder must exist before resources are copied into it.
     try:
         prepress_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:  # pragma: no cover - environment problem
+        print(f"pennill: could not create {prepress_dir}: {exc}", file=sys.stderr)
+        return False
+
+    section_dirs = [sections.get(key) for key in sections]
+    document = _collect_local_resources(
+        document, section_dirs, prepress_dir, verbose
+    )
+
+    # ---- Write the output --------------------------------------------------
+    try:
         output_file.write_text(document, encoding="utf-8")
     except OSError as exc:  # pragma: no cover - environment problem
         print(f"pennill: could not write {output_file}: {exc}", file=sys.stderr)
