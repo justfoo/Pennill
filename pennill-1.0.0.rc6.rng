@@ -235,6 +235,38 @@
       </attribute>
    </define>
 
+   <!-- The kind of referenceable element a list-of element will collect -->
+   <define name="list-of-type.attr">
+      <attribute name="type">
+         <choice>
+            <value>contents</value>
+            <value>figures</value>
+
+            <!-- Extensible values for user-defined list types -->
+            <data type="token">
+               <param name="pattern">x-[a-z0-9\-]+</param>
+            </data>
+         </choice>
+      </attribute>
+   </define>
+
+   <!-- How each entry in a list-of element is labelled -->
+   <define name="list-of-label-source.attr">
+      <attribute name="label-source">
+         <choice>
+            <value>text</value>
+            <value>alt</value>
+            <value>caption</value>
+            <value>none</value>
+
+            <!-- Extensible values for user-defined label sources -->
+            <data type="token">
+               <param name="pattern">x-[a-z0-9\-]+</param>
+            </data>
+         </choice>
+      </attribute>
+   </define>
+
 
    <!--
    Attribute Groups
@@ -298,6 +330,7 @@
          <ref name="poem" />
          <ref name="figure" />
          <ref name="list" />
+         <ref name="list-of" />
       </choice>
    </define>
 
@@ -710,6 +743,26 @@
          <oneOrMore>
             <ref name="item" />
          </oneOrMore>
+
+      </element>
+   </define>
+
+   <!-- A generated list of referenceable elements, e.g. a table of contents or list of figures -->
+   <define name="list-of">
+      <element name="list-of">
+
+         <!-- attributes -->
+         <ref name="common-structural.attrs" />
+         <ref name="list-of-type.attr" />
+         <ref name="list-of-label-source.attr" />
+         <optional>
+            <attribute name="max-level">
+               <data type="nonNegativeInteger" />
+            </attribute>
+         </optional>
+
+         <!-- nested elements -->
+         <empty />
 
       </element>
    </define>
